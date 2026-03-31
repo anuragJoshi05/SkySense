@@ -1,300 +1,321 @@
-import 'dart:convert';
 import 'dart:math';
-import 'package:flutter/cupertino.dart';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
-import 'package:sky_sense/worker/worker.dart';
-import 'package:flutter_gradient_app_bar/flutter_gradient_app_bar.dart';
-import 'package:weather_icons/weather_icons.dart';
-import 'package:sky_sense/loading.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:flutter_typeahead/flutter_typeahead.dart';
+import 'package:weather_icons/weather_icons.dart';
+
 class Home extends StatefulWidget {
-  Home({Key? key}) : super(key: key);
+  Home({super.key});
 
   @override
   State<Home> createState() => _HomeState();
 }
 
 class _HomeState extends State<Home> {
-  TextEditingController searchController = TextEditingController();
-  @override
-  void initState() {
-    super.initState();
-    print("Created init state");
-  }
+  final TextEditingController searchController = TextEditingController();
+
+  final List<String> cityName = const [
+    'Bali',
+    'Paris',
+    'Copenhagen',
+    'Stockholm',
+    'Oslo',
+    'Rome',
+    'Barcelona',
+    'Amsterdam',
+    'Berlin',
+    'Venice',
+    'Prague',
+    'Vienna',
+    'Madrid',
+    'Edinburgh',
+    'Liverpool',
+  ];
 
   @override
   void dispose() {
-    // TODO: implement dispose
+    searchController.dispose();
     super.dispose();
-    print("widget destroyed");
+  }
+
+  void _performSearch(String value) {
+    final searchText = value.trim();
+    if (searchText.isEmpty) {
+      return;
+    }
+
+    Navigator.pushReplacementNamed(
+      context,
+      '/loading',
+      arguments: {'searchText': searchText},
+    );
+  }
+
+  String _capitalize(String s) {
+    if (s.isEmpty) return s;
+    return s.substring(0, 1).toUpperCase() + s.substring(1);
   }
 
   @override
   Widget build(BuildContext context) {
-    //accessing the map data coming from route loading
-    Map<String, dynamic>? info =
-    ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final Map<String, dynamic>? info =
+        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
 
-    String finalDescription = 'N/A';
-    String finalLocation = 'N/A';
-    String finalTemp = 'N/A';
-    String finalAirSpeed = 'N/A';
-    String finalHumidity = 'N/A';
-    String finalIcon = '01d';
-    late String fLocation;
-
-    if (info != null) {
-      finalDescription = info['descriptionValue'] ?? 'N/A';
-      finalLocation = info['locationValue'] ?? 'N/A';
-      finalTemp = info['tempValue'] ?? 'N/A';
-      finalAirSpeed = info['airSpeedValue'] ?? 'N/A';
-      finalHumidity = info['humidityValue'] ?? 'N/A';
-      finalIcon = info['iconValue'] ?? '01d';
-      fLocation=finalLocation.toUpperCase();
-      // Your widget tree continues here, using the safe values obtained
-    } else {
-      // Handle the case when info is null
+    if (info == null) {
       return const Scaffold(
         body: Center(
-          child: SpinKitWave(
-            color: Colors.blue, // Customize the color if needed
-            size: 50.0, // Customize the size if needed
-          ),
+          child: SpinKitWave(color: Color(0xFF00D2FF), size: 48),
         ),
       );
     }
 
+    final String finalDescription = info['descriptionValue'] ?? 'N/A';
+    final String finalLocation = info['locationValue'] ?? 'N/A';
+    final String finalTemp = info['tempValue'] ?? 'N/A';
+    final String finalAirSpeed = info['airSpeedValue'] ?? 'N/A';
+    final String finalHumidity = info['humidityValue'] ?? 'N/A';
+    final String finalIcon = info['iconValue'] ?? '01d';
 
-    var cityName = [
-      "Bali",
-      "Paris",
-      "Copenhagen",
-      "Stockholm",
-      "Oslo",
-      "Rome",
-      "Barcelona",
-      "Amsterdam",
-      "Berlin",
-      "Venice",
-      "Prague",
-      "Vienna",
-      "Madrid",
-      "Edinburgh",
-      "Liverpool",
-    ];
     final random = Random();
-    String city = cityName[random.nextInt(cityName.length)];
+    final String city = cityName[random.nextInt(cityName.length)];
 
-    void _performSearch(String searchText) {
-      if (searchText.trim().isEmpty) {
-        print("Blank space");
-      } else {
-        print(searchText);
-        Navigator.pushReplacementNamed(
-          context, "/loading", arguments: {
-          "searchText": searchText,
-        },
-        );
-      }
-    }
-    String capitalize(String s) {
-      if (s.isEmpty) return s;
-      return s.substring(0, 1).toUpperCase() + s.substring(1);
-    }
     return Scaffold(
-      resizeToAvoidBottomInset: false,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(0),
-        child: GradientAppBar(
+      body: Container(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
             colors: [
-              Colors.blue.shade900,
-              Colors.blue.shade500
+              Color(0xFF0A1026),
+              Color(0xFF1B1E3D),
+              Color(0xFF342767),
             ],
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
           ),
         ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Container(
-            decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.bottomLeft,
-                    end: Alignment.topRight,
-                    colors: [Colors.blue.shade900, Colors.blue.shade200])),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
             child: Column(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  margin:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(30),
-                  ),
+                _GlassCard(
                   child: Row(
                     children: [
-                      GestureDetector(
-                        onTap: () {
-                          if((searchController.text).replaceAll(" ", "")==""){
-                            print("Blank space");
-                          }else {
-                            print(searchController.text);
-                            Navigator.pushReplacementNamed(
-                                context, "/loading", arguments: {
-                              "searchText": searchController.text,
-                            });
-                          }
-                        },
-                        child: Container(
-                          margin: const EdgeInsets.fromLTRB(3, 0, 7, 0),
-                          child: Icon(
-                            Icons.search,
-                            color: Colors.lightBlue.shade300,
-                          ),
-                        ),
-                      ),
+                      const Icon(Icons.travel_explore_rounded,
+                          color: Color(0xFF00D2FF)),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: TextField(
                           controller: searchController,
-                          onSubmitted: (value) {
-                            _performSearch(value);
-                          },
+                          style: const TextStyle(color: Colors.white),
+                          onSubmitted: _performSearch,
                           decoration: InputDecoration(
-                              border: InputBorder.none, hintText: "Search $city"),
+                            border: InputBorder.none,
+                            hintText: 'Search $city',
+                            hintStyle:
+                                TextStyle(color: Colors.white.withOpacity(0.55)),
+                          ),
                         ),
+                      ),
+                      IconButton(
+                        onPressed: () => _performSearch(searchController.text),
+                        icon: const Icon(Icons.arrow_forward_rounded,
+                            color: Color(0xFF9C88FF)),
                       ),
                     ],
                   ),
                 ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          color: Colors.white.withOpacity(0.5),
-                        ),
-                        margin: const EdgeInsets.symmetric(horizontal: 25),
-                        padding: const EdgeInsets.all(26),
-                        child: Row(
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(capitalize(finalDescription),style: const TextStyle(fontSize: 17,fontWeight: FontWeight.bold),),
-                                SizedBox(height: 10,),
-                                Text("$fLocation",style: const TextStyle(fontSize: 25,fontWeight: FontWeight.bold,color: Colors.red),),],
-                            ),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Image.network("https://openweathermap.org/img/wn/$finalIcon@2x.png"),
-                              ],
-                            )
-
-                          ],
-                        )
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        height: 280,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          color: Colors.white.withOpacity(0.5),
-                        ),
-                        margin: const EdgeInsets.fromLTRB(25, 10, 25, 10),
-                        padding: const EdgeInsets.all(26),
+                const SizedBox(height: 14),
+                _GlassCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  child: Row(
+                    children: [
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(WeatherIcons.thermometer),
-                            SizedBox(height: 25,),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text("$finalTemp°", style: TextStyle(fontSize: 90, fontWeight: FontWeight.bold),),
-                                Text("C",style: TextStyle(fontWeight: FontWeight.bold,fontSize:70 ),)
-                              ],
-                            )
+                            Text(
+                              _capitalize(finalDescription),
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.75),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              finalLocation.toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
                           ],
                         ),
-
                       ),
-                    ),
-                  ],
+                      Image.network(
+                        'https://openweathermap.org/img/wn/$finalIcon@2x.png',
+                        width: 90,
+                        height: 90,
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(height: 14),
+                _GlassCard(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          BoxedIcon(WeatherIcons.thermometer,
+                              color: Color(0xFF00D2FF), size: 26),
+                          SizedBox(width: 8),
+                          Text(
+                            'Temperature',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ShaderMask(
+                            shaderCallback: (bounds) => const LinearGradient(
+                              colors: [Color(0xFF00D2FF), Color(0xFF9C88FF)],
+                            ).createShader(bounds),
+                            child: Text(
+                              finalTemp,
+                              style: const TextStyle(
+                                fontSize: 92,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                          const Text(
+                            '°C',
+                            style: TextStyle(
+                              fontSize: 44,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFE2E5FF),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     Expanded(
-                      child: Container(
-                        height: 200,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          color: Colors.white.withOpacity(0.5),
-                        ),
-                        margin: const EdgeInsets.fromLTRB(25, 0, 10, 0),
-                        padding: const EdgeInsets.all(26),
-                        child:  Column(
-                          children: [
-                            const Row(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              children: [
-                                Icon(WeatherIcons.cloudy_windy),
-                              ],
-                            ),
-                            SizedBox(height: 20,),
-                            Text(finalAirSpeed ,style: const TextStyle(fontSize: 40,fontWeight: FontWeight.bold),),
-                          const Text("Km/hr",style: TextStyle(fontWeight: FontWeight.bold),),
-                          ],
-                        ),
+                      child: _MetricCard(
+                        icon: WeatherIcons.strong_wind,
+                        label: 'Wind',
+                        value: finalAirSpeed,
+                        unit: 'km/h',
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Container(
-                        height: 200,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          color: Colors.white.withOpacity(0.5),
-                        ),
-                        margin: const EdgeInsets.fromLTRB(0, 0, 25, 0),
-                        padding: const EdgeInsets.all(26),
-                        child: Column(
-                          children: [
-                            const Row(
-                              mainAxisAlignment: MainAxisAlignment.start,
-                              children: [
-                                Icon(WeatherIcons.humidity),
-                              ],
-                            ),
-                            SizedBox(height: 20,),
-                            Text( finalHumidity,style: const TextStyle(fontSize: 40,fontWeight: FontWeight.bold),),
-                            const Text("Percent",style: TextStyle(fontWeight: FontWeight.bold),),
-                          ],
-                        ),
+                      child: _MetricCard(
+                        icon: WeatherIcons.humidity,
+                        label: 'Humidity',
+                        value: finalHumidity,
+                        unit: '%',
                       ),
                     ),
                   ],
                 ),
-
-                Container(
-                    padding: const EdgeInsets.all(42),
-                    child:  const Text("ꌗꀘꌩ ꌗꍟꈤꌗꍟ",style: TextStyle(fontSize: 45,fontWeight: FontWeight.bold,color: Colors.white),)),
+                const SizedBox(height: 16),
+                Text(
+                  'SKY SENSE',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.72),
+                    letterSpacing: 7,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.unit,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    return _GlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          BoxedIcon(icon, color: const Color(0xFF00D2FF), size: 24),
+          const SizedBox(height: 12),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.75),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            unit,
+            style: TextStyle(color: Colors.white.withOpacity(0.68)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GlassCard extends StatelessWidget {
+  const _GlassCard({required this.child, this.padding = const EdgeInsets.all(14)});
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        color: Colors.white.withOpacity(0.08),
+        border: Border.all(color: Colors.white.withOpacity(0.2)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 }
